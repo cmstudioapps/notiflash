@@ -1,0 +1,50 @@
+{
+  "name": "push-flash",
+  "version": "0.1.0",
+  "description": "Web Push com abstração simples: quem usa só chama função, no Node e no navegador.",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./browser": "./browser.js",
+    "./browser.js": "./browser.js",
+    "./sw": "./sw.js",
+    "./sw.js": "./sw.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "browser.js",
+    "sw.js",
+    "lib",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "keywords": [
+    "web-push",
+    "push",
+    "notifications",
+    "notificacoes",
+    "notificações",
+    "service-worker",
+    "vapid",
+    "pwa"
+  ],
+  "author": "Caio Multiversando",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/caiomultiversando/push-flash.git"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "express": "^4.21.2"
+  }
+}

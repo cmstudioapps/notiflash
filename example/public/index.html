@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <meta charset="utf-8" />
+    <title>Exemplo pushFlash</title>
+  </head>
+  <body>
+    <h1>Exemplo pushFlash</h1>
+    <p>1. Clique em "Ativar notificações" e aceite o pedido do navegador.</p>
+    <p>2. Clique em "Mandar notificação de teste".</p>
+
+    <button id="ativar">Ativar notificações</button>
+    <button id="notificar" disabled>Mandar notificação de teste</button>
+    <p id="status"></p>
+
+    <script src="/pushflash.js"></script>
+    <script>
+      const botaoAtivar = document.getElementById('ativar');
+      const botaoNotificar = document.getElementById('notificar');
+      const status = document.getElementById('status');
+
+      botaoAtivar.addEventListener('click', async () => {
+        try {
+          await PushFlash.ativar('/inscrever');
+          status.textContent = 'Notificações ativadas!';
+          botaoNotificar.disabled = false;
+        } catch (erro) {
+          status.textContent = 'Erro: ' + erro.message;
+        }
+      });
+
+      botaoNotificar.addEventListener('click', async () => {
+        await fetch('/notificar', { method: 'POST' });
+        status.textContent = 'Notificação disparada — confira o aparelho.';
+      });
+    </script>
+  </body>
+</html>
