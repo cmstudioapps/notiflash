@@ -4,3 +4,4 @@ node_modules/
 *.tgz
 example/.vapid.json
 example/.inscricoes.json
+.claude/

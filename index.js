@@ -2,11 +2,13 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const webpush = require('web-push');
 
 const { carregarOuGerarChaves } = require('./lib/vapid');
 const { ArmazenamentoMemoria } = require('./lib/armazenamento-memoria');
 const { ArmazenamentoArquivo } = require('./lib/armazenamento-arquivo');
+const { RegistroNotificacoes } = require('./lib/notificacoes');
 const { ErroPushFlash } = require('./lib/erros');
 
 const BROWSER_JS = fs.readFileSync(path.join(__dirname, 'browser.js'), 'utf8');
@@ -32,6 +34,7 @@ function criarNotificador(opcoes = {}) {
   }
 
   const armazenar = armazenamento || new ArmazenamentoMemoria();
+  const registroNotificacoes = new RegistroNotificacoes();
 
   async function inscrever(usuarioId, inscricao) {
     if (!usuarioId) {
@@ -57,11 +60,13 @@ function criarNotificador(opcoes = {}) {
 
     const inscricoes = await armazenar.listarPorUsuario(String(usuarioId));
     if (!inscricoes.length) {
-      return { enviados: 0, removidos: 0, motivo: 'usuário sem inscrição ativa' };
+      return { id: null, enviados: 0, removidos: 0, motivo: 'usuário sem inscrição ativa' };
     }
 
+    const id = crypto.randomUUID();
     const payload = JSON.stringify({
       ...opcoesNotificacao,
+      id,
       title: titulo,
       body: corpo || '',
       url: opcoesNotificacao.url || opcoesNotificacao.link || '/',
@@ -96,28 +101,84 @@ function criarNotificador(opcoes = {}) {
       );
     }
 
-    return { enviados, removidos };
+    registroNotificacoes.criar(id, enviados);
+
+    return { id, enviados, removidos };
+  }
+
+  // Entregue/clicado são opcionais de usar: se você nunca chamar statusNotificacao,
+  // nada muda no resto do fluxo. A confirmação vem do próprio service worker,
+  // avisando o servidor via as rotas fixas abaixo — funciona mesmo com o
+  // site/navegador fechado, desde que o aparelho receba a push.
+  function statusNotificacao(id) {
+    const status = registroNotificacoes.status(id);
+    if (!status) {
+      throw new ErroPushFlash(
+        `Não encontrei nenhuma notificação com o id "${id}". Confira se é o id retornado por notificar()/notify() ` +
+          '— esse acompanhamento fica em memória e some se o servidor reiniciar.'
+      );
+    }
+    return status;
+  }
+
+  async function lerCorpoJson(req) {
+    if (req.body && typeof req.body === 'object') return req.body;
+    return new Promise((resolve, reject) => {
+      let bruto = '';
+      req.on('data', (pedaco) => {
+        bruto += pedaco;
+      });
+      req.on('end', () => {
+        try {
+          resolve(bruto ? JSON.parse(bruto) : {});
+        } catch (erro) {
+          reject(erro);
+        }
+      });
+      req.on('error', reject);
+    });
   }
 
   function rotas() {
     return function pushFlashMiddleware(req, res, next) {
       const url = (req.url || '').split('?')[0];
+      const metodo = req.method || 'GET';
 
-      if (url === '/pushflash.js') {
+      if (metodo === 'GET' && url === '/pushflash.js') {
         res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
         res.end(BROWSER_JS);
         return;
       }
 
-      if (url === '/pushflash-sw.js') {
+      if (metodo === 'GET' && url === '/pushflash-sw.js') {
         res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
         res.end(SW_JS);
         return;
       }
 
-      if (url === '/pushflash-chave') {
+      if (metodo === 'GET' && url === '/pushflash-chave') {
         res.setHeader('Content-Type', 'text/plain; charset=utf-8');
         res.end(chavesVapid.publicKey);
+        return;
+      }
+
+      if (metodo === 'POST' && (url === '/pushflash-entregue' || url === '/pushflash-clique')) {
+        lerCorpoJson(req)
+          .then((corpo) => {
+            if (corpo && corpo.id && corpo.endpoint) {
+              if (url === '/pushflash-entregue') {
+                registroNotificacoes.marcarEntregue(corpo.id, corpo.endpoint);
+              } else {
+                registroNotificacoes.marcarClique(corpo.id, corpo.endpoint);
+              }
+            }
+            res.statusCode = 204;
+            res.end();
+          })
+          .catch(() => {
+            res.statusCode = 400;
+            res.end();
+          });
         return;
       }
 
@@ -130,6 +191,8 @@ function criarNotificador(opcoes = {}) {
     subscribe: inscrever,
     notificar,
     notify: notificar,
+    statusNotificacao,
+    notificationStatus: statusNotificacao,
     rotas,
     routes: rotas,
     chavePublica: chavesVapid.publicKey,
