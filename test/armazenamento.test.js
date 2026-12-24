@@ -10,7 +10,7 @@ const { ArmazenamentoMemoria } = require('../lib/armazenamento-memoria');
 const { ArmazenamentoArquivo } = require('../lib/armazenamento-arquivo');
 
 function arquivoTemporario() {
-  return path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'push-flash-')), 'inscricoes.json');
+  return path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'notiflash-')), 'inscricoes.json');
 }
 
 for (const [nome, criar] of [

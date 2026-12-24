@@ -4,11 +4,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const webpush = require('web-push');
 
-const { criarNotificador, ErroPushFlash } = require('../index');
+const { criarNotificador, ErroNotiflash } = require('../index');
 
 function criarPushDeTeste() {
   const chaves = webpush.generateVAPIDKeys();
-  return criarNotificador({ email: 'teste@push-flash.dev', chaves });
+  return criarNotificador({ email: 'teste@notiflash.dev', chaves });
 }
 
 test('notificar sem inscrição nenhuma não dá erro', async () => {
@@ -72,7 +72,7 @@ test('inscrição expirada (410) é apagada sozinha', async () => {
   }
 });
 
-test('erro de envio que não é 404/410 propaga como ErroPushFlash', async () => {
+test('erro de envio que não é 404/410 propaga como ErroNotiflash', async () => {
   const push = criarPushDeTeste();
   const original = webpush.sendNotification;
   webpush.sendNotification = async () => {
@@ -111,14 +111,14 @@ test('statusNotificacao acompanha entrega e clique confirmados pelo service work
     const middleware = push.rotas();
 
     await new Promise((resolve) => {
-      const req = { method: 'POST', url: '/pushflash-entregue', body: { id: resultado.id, endpoint: 'endpoint-1' } };
+      const req = { method: 'POST', url: '/notiflash-entregue', body: { id: resultado.id, endpoint: 'endpoint-1' } };
       const res = { setHeader() {}, end: resolve };
       middleware(req, res, resolve);
     });
     assert.deepEqual(push.statusNotificacao(resultado.id), { enviados: 1, entregues: 1, clicados: 0 });
 
     await new Promise((resolve) => {
-      const req = { method: 'POST', url: '/pushflash-clique', body: { id: resultado.id, endpoint: 'endpoint-1' } };
+      const req = { method: 'POST', url: '/notiflash-clique', body: { id: resultado.id, endpoint: 'endpoint-1' } };
       const res = { setHeader() {}, end: resolve };
       middleware(req, res, resolve);
     });
@@ -130,5 +130,5 @@ test('statusNotificacao acompanha entrega e clique confirmados pelo service work
 
 test('statusNotificacao com id desconhecido dá erro claro', () => {
   const push = criarPushDeTeste();
-  assert.throws(() => push.statusNotificacao('id-que-nao-existe'), ErroPushFlash);
+  assert.throws(() => push.statusNotificacao('id-que-nao-existe'), ErroNotiflash);
 });

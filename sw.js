@@ -1,6 +1,6 @@
-/* pushFlash — service worker pronto.
+/* Notiflash — service worker pronto.
    Quem usa a lib não precisa escrever nem entender esse arquivo:
-   ele é servido automaticamente por push.rotas() em /pushflash-sw.js. */
+   ele é servido automaticamente por push.rotas() em /notiflash-sw.js. */
 
 self.addEventListener('push', function (evento) {
   let dados = {};
@@ -26,7 +26,7 @@ self.addEventListener('push', function (evento) {
       if (!dados.id) return;
       return self.registration.pushManager.getSubscription().then(function (inscricao) {
         if (!inscricao) return;
-        return fetch('/pushflash-entregue', {
+        return fetch('/notiflash-entregue', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: dados.id, endpoint: inscricao.endpoint }),
@@ -50,7 +50,7 @@ self.addEventListener('notificationclick', function (evento) {
         if (!id) return;
         return self.registration.pushManager.getSubscription().then(function (inscricao) {
           if (!inscricao) return;
-          return fetch('/pushflash-clique', {
+          return fetch('/notiflash-clique', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id: id, endpoint: inscricao.endpoint }),

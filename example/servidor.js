@@ -12,7 +12,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 const USUARIO_EXEMPLO = 'usuario-exemplo';
 
 const push = criarNotificador({
-  email: 'exemplo@push-flash.dev',
+  email: 'exemplo@notiflash.dev',
   arquivoChaves: path.join(__dirname, '.vapid.json'),
 });
 
@@ -27,12 +27,12 @@ app.post('/notificar', async (req, res) => {
   const resultado = await push.notificar(
     USUARIO_EXEMPLO,
     'Olá! 👋',
-    'Essa notificação veio do exemplo do pushFlash.'
+    'Essa notificação veio do exemplo do Notiflash.'
   );
   res.json(resultado);
 });
 
 const porta = process.env.PORTA || 3000;
 app.listen(porta, () => {
-  console.log(`Exemplo pushFlash rodando em http://localhost:${porta}`);
+  console.log(`Exemplo Notiflash rodando em http://localhost:${porta}`);
 });

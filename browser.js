@@ -1,13 +1,13 @@
-/* pushFlash — lado navegador.
-   Uso sem bundler: <script src="/pushflash.js"></script>, depois PushFlash.ativar('/inscrever').
-   Uso com bundler: import { ativar } from 'push-flash/browser'. */
+/* Notiflash — lado navegador.
+   Uso sem bundler: <script src="/notiflash.js"></script>, depois Notiflash.ativar('/inscrever').
+   Uso com bundler: import { ativar } from 'notiflash/browser'. */
 (function (global, factory) {
   const api = factory();
   if (typeof module === 'object' && typeof module.exports === 'object') {
     module.exports = api;
   }
   if (global) {
-    global.PushFlash = api;
+    global.Notiflash = api;
   }
 })(typeof window !== 'undefined' ? window : typeof self !== 'undefined' ? self : null, function () {
   'use strict';
@@ -34,8 +34,8 @@
       throw new Error('Permissão de notificação negada. O usuário precisa aceitar na caixa do navegador.');
     }
 
-    const urlServiceWorker = opcoes.serviceWorker || '/pushflash-sw.js';
-    const urlChave = opcoes.urlChave || '/pushflash-chave';
+    const urlServiceWorker = opcoes.serviceWorker || '/notiflash-sw.js';
+    const urlChave = opcoes.urlChave || '/notiflash-chave';
 
     const registro = await navigator.serviceWorker.register(urlServiceWorker);
     await navigator.serviceWorker.ready;

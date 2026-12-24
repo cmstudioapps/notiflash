@@ -2,6 +2,12 @@
 
 > Documento de ideia criado em 2026-12-24 a partir de conversa do Caio com o Muse.
 > Objetivo: o Claude iniciar a biblioteca a partir daqui, sem reinventar as decisões já tomadas.
+>
+> **Atualização de 2026-12-24:** o npm recusou publicar como `push-flash` por
+> similaridade de nome com o pacote já existente `pushflash` (erro 403,
+> "Package name too similar"). O projeto foi publicado como **`notiflash`**.
+> Esse documento fica como registro histórico da ideia original; o nome real
+> do pacote e tudo mais está no [README.md](README.md).
 
 ## O que é
 

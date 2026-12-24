@@ -7,10 +7,10 @@ const os = require('os');
 const path = require('path');
 
 const { carregarOuGerarChaves } = require('../lib/vapid');
-const { ErroPushFlash } = require('../lib/erros');
+const { ErroNotiflash } = require('../lib/erros');
 
 function arquivoTemporario() {
-  return path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'push-flash-')), 'vapid.json');
+  return path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'notiflash-')), 'vapid.json');
 }
 
 test('gera chaves novas quando o arquivo não existe', () => {
@@ -35,12 +35,12 @@ test('erro claro quando o arquivo de chaves está corrompido', () => {
   const arquivo = arquivoTemporario();
   fs.writeFileSync(arquivo, '{ isso não é json');
 
-  assert.throws(() => carregarOuGerarChaves(arquivo), ErroPushFlash);
+  assert.throws(() => carregarOuGerarChaves(arquivo), ErroNotiflash);
 });
 
 test('erro claro quando o arquivo de chaves está incompleto', () => {
   const arquivo = arquivoTemporario();
   fs.writeFileSync(arquivo, JSON.stringify({ publicKey: 'so-tem-essa' }));
 
-  assert.throws(() => carregarOuGerarChaves(arquivo), ErroPushFlash);
+  assert.throws(() => carregarOuGerarChaves(arquivo), ErroNotiflash);
 });

@@ -9,7 +9,7 @@ const { carregarOuGerarChaves } = require('./lib/vapid');
 const { ArmazenamentoMemoria } = require('./lib/armazenamento-memoria');
 const { ArmazenamentoArquivo } = require('./lib/armazenamento-arquivo');
 const { RegistroNotificacoes } = require('./lib/notificacoes');
-const { ErroPushFlash } = require('./lib/erros');
+const { ErroNotiflash } = require('./lib/erros');
 
 const BROWSER_JS = fs.readFileSync(path.join(__dirname, 'browser.js'), 'utf8');
 const SW_JS = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
@@ -19,7 +19,7 @@ function criarNotificador(opcoes = {}) {
 
   const contato = assunto || (email ? `mailto:${email}` : null);
   if (!contato) {
-    throw new ErroPushFlash(
+    throw new ErroNotiflash(
       "Faltou o contato. Passe { email: 'voce@dominio.com' } (ou { assunto: 'mailto:...' } / " +
         "{ assunto: 'https://...' }) ao chamar criarNotificador — o serviço de push exige um jeito de falar com quem envia."
     );
@@ -30,7 +30,7 @@ function criarNotificador(opcoes = {}) {
   try {
     webpush.setVapidDetails(contato, chavesVapid.publicKey, chavesVapid.privateKey);
   } catch (erro) {
-    throw new ErroPushFlash(`As chaves VAPID fornecidas são inválidas: ${erro.message}`, { causa: erro });
+    throw new ErroNotiflash(`As chaves VAPID fornecidas são inválidas: ${erro.message}`, { causa: erro });
   }
 
   const armazenar = armazenamento || new ArmazenamentoMemoria();
@@ -38,12 +38,12 @@ function criarNotificador(opcoes = {}) {
 
   async function inscrever(usuarioId, inscricao) {
     if (!usuarioId) {
-      throw new ErroPushFlash('inscrever(usuarioId, inscricao) precisa do id do usuário como primeiro argumento.');
+      throw new ErroNotiflash('inscrever(usuarioId, inscricao) precisa do id do usuário como primeiro argumento.');
     }
     if (!inscricao || typeof inscricao !== 'object' || !inscricao.endpoint) {
-      throw new ErroPushFlash(
+      throw new ErroNotiflash(
         'A inscrição recebida está inválida (sem "endpoint"). Confira se essa rota recebe exatamente ' +
-          'o objeto que o navegador gerou em PushManager.subscribe() / PushFlash.ativar().'
+          'o objeto que o navegador gerou em PushManager.subscribe() / Notiflash.ativar().'
       );
     }
     await armazenar.salvar(String(usuarioId), inscricao);
@@ -52,10 +52,10 @@ function criarNotificador(opcoes = {}) {
 
   async function notificar(usuarioId, titulo, corpo, opcoesNotificacao = {}) {
     if (!usuarioId) {
-      throw new ErroPushFlash('notificar(usuarioId, titulo, corpo) precisa do id do usuário como primeiro argumento.');
+      throw new ErroNotiflash('notificar(usuarioId, titulo, corpo) precisa do id do usuário como primeiro argumento.');
     }
     if (!titulo) {
-      throw new ErroPushFlash('notificar precisa de um título pra notificação.');
+      throw new ErroNotiflash('notificar precisa de um título pra notificação.');
     }
 
     const inscricoes = await armazenar.listarPorUsuario(String(usuarioId));
@@ -94,7 +94,7 @@ function criarNotificador(opcoes = {}) {
     );
 
     if (falhas.length) {
-      throw new ErroPushFlash(
+      throw new ErroNotiflash(
         `Falhou o envio pra ${falhas.length} de ${inscricoes.length} aparelho(s) de "${usuarioId}": ` +
           `${falhas.map((erro) => erro.message).join('; ')}`,
         { causa: falhas[0] }
@@ -113,7 +113,7 @@ function criarNotificador(opcoes = {}) {
   function statusNotificacao(id) {
     const status = registroNotificacoes.status(id);
     if (!status) {
-      throw new ErroPushFlash(
+      throw new ErroNotiflash(
         `Não encontrei nenhuma notificação com o id "${id}". Confira se é o id retornado por notificar()/notify() ` +
           '— esse acompanhamento fica em memória e some se o servidor reiniciar.'
       );
@@ -140,33 +140,33 @@ function criarNotificador(opcoes = {}) {
   }
 
   function rotas() {
-    return function pushFlashMiddleware(req, res, next) {
+    return function notiflashMiddleware(req, res, next) {
       const url = (req.url || '').split('?')[0];
       const metodo = req.method || 'GET';
 
-      if (metodo === 'GET' && url === '/pushflash.js') {
+      if (metodo === 'GET' && url === '/notiflash.js') {
         res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
         res.end(BROWSER_JS);
         return;
       }
 
-      if (metodo === 'GET' && url === '/pushflash-sw.js') {
+      if (metodo === 'GET' && url === '/notiflash-sw.js') {
         res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
         res.end(SW_JS);
         return;
       }
 
-      if (metodo === 'GET' && url === '/pushflash-chave') {
+      if (metodo === 'GET' && url === '/notiflash-chave') {
         res.setHeader('Content-Type', 'text/plain; charset=utf-8');
         res.end(chavesVapid.publicKey);
         return;
       }
 
-      if (metodo === 'POST' && (url === '/pushflash-entregue' || url === '/pushflash-clique')) {
+      if (metodo === 'POST' && (url === '/notiflash-entregue' || url === '/notiflash-clique')) {
         lerCorpoJson(req)
           .then((corpo) => {
             if (corpo && corpo.id && corpo.endpoint) {
-              if (url === '/pushflash-entregue') {
+              if (url === '/notiflash-entregue') {
                 registroNotificacoes.marcarEntregue(corpo.id, corpo.endpoint);
               } else {
                 registroNotificacoes.marcarClique(corpo.id, corpo.endpoint);
@@ -205,5 +205,5 @@ module.exports = {
   createNotifier: criarNotificador,
   ArmazenamentoMemoria,
   ArmazenamentoArquivo,
-  ErroPushFlash,
+  ErroNotiflash,
 };

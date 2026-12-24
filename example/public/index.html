@@ -2,10 +2,10 @@
 <html lang="pt-br">
   <head>
     <meta charset="utf-8" />
-    <title>Exemplo pushFlash</title>
+    <title>Exemplo Notiflash</title>
   </head>
   <body>
-    <h1>Exemplo pushFlash</h1>
+    <h1>Exemplo Notiflash</h1>
     <p>1. Clique em "Ativar notificações" e aceite o pedido do navegador.</p>
     <p>2. Clique em "Mandar notificação de teste".</p>
 
@@ -13,7 +13,7 @@
     <button id="notificar" disabled>Mandar notificação de teste</button>
     <p id="status"></p>
 
-    <script src="/pushflash.js"></script>
+    <script src="/notiflash.js"></script>
     <script>
       const botaoAtivar = document.getElementById('ativar');
       const botaoNotificar = document.getElementById('notificar');
@@ -21,7 +21,7 @@
 
       botaoAtivar.addEventListener('click', async () => {
         try {
-          await PushFlash.ativar('/inscrever');
+          await Notiflash.ativar('/inscrever');
           status.textContent = 'Notificações ativadas!';
           botaoNotificar.disabled = false;
         } catch (erro) {
