@@ -73,6 +73,12 @@ framework — funciona com Express, Fastify (adaptando o meio-de-campo, veja
 [`push.rotas()`](#pushrotas)), ou qualquer coisa que fale com `req`/`res` do
 Node puro.
 
+Funciona com **CommonJS e ES Modules**, dos dois lados (servidor e
+navegador) — `require('notiflash')` e `import { ... } from 'notiflash'` são
+equivalentes, assim como `require('notiflash/browser')` e
+`import { ... } from 'notiflash/browser'`. Use o que o seu projeto já usa, não
+precisa configurar nada extra.
+
 ## Antes de começar: 3 coisas que todo mundo esquece
 
 Essas três travam gente que nunca mexeu com Web Push antes. Leia antes de
@@ -102,8 +108,18 @@ abrir um issue achando que está quebrado:
 
 ### 1. Crie o notificador no servidor
 
+CommonJS (`require`):
+
 ```js
 const { criarNotificador } = require('notiflash');
+
+const push = criarNotificador({ email: 'contato@seusite.com.br' });
+```
+
+ES Modules (`import`) — funciona igual, em Node puro ou com bundler:
+
+```js
+import { criarNotificador } from 'notiflash';
 
 const push = criarNotificador({ email: 'contato@seusite.com.br' });
 ```
@@ -144,12 +160,18 @@ notificar quem é sempre decisão de quem usa o Notiflash.
 </script>
 ```
 
-Com bundler (webpack/vite/esbuild):
+Com bundler (webpack/vite/esbuild) ou em Node puro com ES Modules:
 
 ```js
 import { ativar } from 'notiflash/browser';
 
 botao.addEventListener('click', () => ativar('/inscrever'));
+```
+
+Ou com CommonJS:
+
+```js
+const { ativar } = require('notiflash/browser');
 ```
 
 ### 4. Dispare a notificação
@@ -276,10 +298,9 @@ Veja a seção [Status de entrega e clique](#status-de-entrega-e-clique-opcional
 app.use(push.rotas());
 ```
 
-Retorna um middleware no formato `(req, res, next)` — funciona em Express e
-em qualquer coisa compatível (Connect, Fastify com adaptador de middleware
-Express). Ele intercepta exatamente estas rotas e deixa todo o resto passar
-pro `next()`:
+Retorna um middleware no formato `(req, res, next)` — o padrão clássico do
+Express/Connect. Ele intercepta exatamente estas rotas e deixa todo o resto
+passar pro `next()`:
 
 | Rota | Método | O que faz |
 | --- | --- | --- |
@@ -294,6 +315,47 @@ time — elas existem só pra fazer o `Notiflash.ativar()` e o service worker
 funcionarem sozinhos. A única rota que você escreve é a de inscrição (ex.:
 `/inscrever`), que **não** faz parte de `push.rotas()` de propósito, porque
 ela precisa da sua lógica de autenticação.
+
+#### Frameworks suportados por `push.rotas()`
+
+Funciona plug-and-play (só `app.use(push.rotas())`) em qualquer servidor que
+siga o padrão Express/Connect:
+
+- **Express** — o caso documentado acima.
+- **Connect** puro, ou qualquer coisa que monte middlewares nesse formato.
+- **Node `http` puro**, chamando a função manualmente:
+  ```js
+  const middleware = push.rotas();
+  http.createServer((req, res) => {
+    middleware(req, res, () => {
+      // sua lógica pra quando a rota não é do notiflash
+    });
+  });
+  ```
+
+**Não** funciona plug-and-play em frameworks que não usam esse formato de
+middleware — Fastify no modo nativo (usa hooks/plugins próprios, não
+`(req, res, next)`), Koa (usa `ctx`, não `req`/`res` direto) ou Next.js
+(roteamento por arquivo, sem conceito de middleware global). Nesses casos dá
+pra adaptar chamando `push.rotas()` manualmente dentro da rota deles, mas não
+é automático — e nesse caso vale testar a rota na mão primeiro
+(`curl -i http://localhost:PORTA/notiflash-sw.js` deve devolver `200`, não
+`404`).
+
+> ⚠️ **Se você montar `push.rotas()` com um prefixo** (ex.:
+> `app.use('/api', push.rotas())`), as rotas passam a existir em
+> `/api/notiflash.js`, `/api/notiflash-sw.js` etc. — mas `Notiflash.ativar()`
+> por padrão busca em `/notiflash-sw.js` e `/notiflash-chave` (sem prefixo).
+> Nesse caso, passe os caminhos corretos explicitamente:
+> ```js
+> await Notiflash.ativar('/inscrever', {
+>   serviceWorker: '/api/notiflash-sw.js',
+>   urlChave: '/api/notiflash-chave',
+> });
+> ```
+> E troque o `<script src="/notiflash.js">` pelo caminho com prefixo também.
+> Monte `push.rotas()` **sem prefixo**, direto na raiz do app, se não tiver um
+> motivo específico para isso — evita esse tipo de descompasso.
 
 ### Navegador: `Notiflash.ativar(urlInscrever, opcoes)`
 
@@ -354,6 +416,7 @@ reiniciar. Serve pra protótipo/teste, não pra produção.
 
 ```js
 const { criarNotificador, ArmazenamentoArquivo } = require('notiflash');
+// ou: import { criarNotificador, ArmazenamentoArquivo } from 'notiflash';
 
 const push = criarNotificador({
   email: 'contato@seusite.com.br',
@@ -482,6 +545,7 @@ dependência interna. Pra distinguir programaticamente:
 
 ```js
 const { ErroNotiflash } = require('notiflash');
+// ou: import { ErroNotiflash } from 'notiflash';
 
 try {
   await push.notificar(usuarioId, titulo, corpo);

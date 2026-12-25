@@ -1,6 +1,6 @@
 {
   "name": "notiflash",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Web Push com abstração simples: quem usa só chama função, no Node e no navegador.",
   "main": "index.js",
   "exports": {
